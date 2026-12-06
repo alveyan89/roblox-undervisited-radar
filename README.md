@@ -1,43 +1,26 @@
 # Undervisited Radar: Rank the Next Roblox Breakout
 
-Entry for the make.fun bounty
-[Undervisited Radar: Rank the Next Roblox Breakout](https://make.fun/bounty/u-janzen-madsen-2-undervisited-radar-rank-the-next-3384a9d4).
+Entry for the [Undervisited Radar](https://make.fun/bounty/u-janzen-madsen-2-undervisited-radar-rank-the-next-3384a9d4) bounty on make.fun: rank the eligible Roblox games (under 25,000 visits) most likely to pass 100,000 visits within the 30 days after a snapshot, likeliest first.
 
-Each snapshot lists every game in a platform catalogue with its total visits,
-its visits on each of the 14 days before the snapshot, its age, its favourites
-and its average session length. The task: rank the eligible games (under
-25,000 visits) most likely to reach 100,000 visits within the next 30 days,
-likeliest first.
+## Method
 
-## Approach
+The forecaster works in three steps:
 
-Every eligible game is scored by a logistic regression fitted offline on the
-12 practice weeks, from per-game growth features:
+1. **Week kind from platform drift.** The median 14-day log-slope of daily visits over games released 60+ days ago measures how the whole platform is moving. Below -1.4 %/day nothing breaks out, below -0.2 %/day it is a quiet week (2-4 breakouts), below 1.5 %/day a normal week (4-8), above that a viral week (11-18).
+2. **Per-game breakout probability.** Each eligible game gets 15 features (visit level, the 30-day multiple required to break out, 7/14-day log-slopes, history length, age, favourites ratio, session length, fade from peak, a 30-day projection, platform drift and their interactions) and a probability from a gradient-boosted tree ensemble fitted on the 12 public practice weeks, stacked over five visit targets (50k/70k/100k/140k/200k) so every game's 30-day outcome informs the fit.
+3. **List length.** A nothing week answers with an empty list; a viral week always picks 10 games (more than 10 break out, so extra picks cost nothing); quiet and normal weeks use a seeded Monte Carlo over the probabilities, conditioned on the week's breakout range, to choose the prefix length that clears the most of the 0.2/0.4/0.6 score bars.
 
-- the recent daily level, and the 30-day growth multiple the game needs to
-  reach 100k visits,
-- 7-day and full-history log-slopes of daily visits,
-- age, the favourites ratio (favourites over visits), session length, and the
-  fade from the game's peak day.
+## model.json
 
-The whole snapshot also gets a platform drift term: the median 14-day
-log-slope of the games released 60 or more days ago. A drift below -1.4% per
-day — a median measured over at least 20 established games — signals a week
-where nothing breaks out, which is answered with an empty list. Otherwise
-the length of the ranked list is chosen by Monte Carlo over the predicted
-probabilities: the prefix length whose simulated score clears the
-0.2 / 0.4 / 0.6 score bars most often wins.
+`model.json` holds the fitted data: one gradient-boosted tree ensemble (leaf = `[value]`, split = `[feature, threshold, left, right]`, go left when `x <= threshold`) over the 15 features, fitted offline on the 12 public practice weeks and validated leave-one-week-out (12/12/11 of 12 weeks passed at the 0.2/0.4/0.6 bars, versus 11/9/6 for a logistic baseline). The program loads it from its own directory.
 
-The program is deterministic (seeded RNG), uses the standard library only,
-and never crashes on malformed input: broken records are skipped so the rest
-of the snapshot still gets a valid answer.
+## Run
 
-## Running
-
-```bash
-python3 main.py                  # reads /input/<id>.in, writes /output/<id>.out
-python3 main.py <in_dir> <out_dir>   # local testing
+```sh
+python3 main.py
 ```
+
+Reads each `/input/<id>.in` snapshot and writes `/output/<id>.out` as `{"ranked": [...]}` with at most 10 eligible game ids, likeliest breakout first. For local testing, pass the input and output directories: `python3 main.py <input dir> <output dir>`. Python 3.13, standard library only, deterministic, well under the 2-second cap per snapshot, and an unreadable case still gets a valid answer.
 
 [![make.fun u-janzen-madsen-2-undervisited-radar-rank-the-next-3384a9d4](https://make.fun/badge/u-janzen-madsen-2-undervisited-radar-rank-the-next-3384a9d4.svg)](https://make.fun/bounty/u-janzen-madsen-2-undervisited-radar-rank-the-next-3384a9d4)
 [![rank](https://make.fun/badge/u-janzen-madsen-2-undervisited-radar-rank-the-next-3384a9d4/alveyan89/roblox-undervisited-radar/rank.svg)](https://make.fun/bounty/u-janzen-madsen-2-undervisited-radar-rank-the-next-3384a9d4/leaderboard)
