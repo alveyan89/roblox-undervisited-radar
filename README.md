@@ -1,26 +1,37 @@
-# Undervisited Radar: Rank the Next Roblox Breakout
+# Undervisited Radar
 
-Entry for the [Undervisited Radar](https://make.fun/bounty/u-janzen-madsen-2-undervisited-radar-rank-the-next-3384a9d4) bounty on make.fun: rank the eligible Roblox games (under 25,000 visits) most likely to pass 100,000 visits within the 30 days after a snapshot, likeliest first.
+An entry for the make.fun bounty
+[Undervisited Radar: Rank the Next Roblox Breakout](https://make.fun/bounty/u-janzen-madsen-2-undervisited-radar-rank-the-next-3384a9d4):
+from one snapshot of a week of Roblox games, name the under-visited games (under 25,000 total
+visits) most likely to pass 100,000 visits within the next 30 days, likeliest first.
 
-## Method
+## How it works
 
-The forecaster works in three steps:
+- **Week kind from platform drift.** The slope of each established game's log daily visits is
+  measured; the median slope over games at least 60 days old is the platform drift. The drift
+  tells what kind of week the snapshot comes from (it drifts up in a viral week, sits flat in a
+  normal week and drifts down in a quiet one) and how many breakouts to expect: none, 2-4, 4-8
+  or 11-18. A week with no expected breakouts is answered with an empty list, a viral week with
+  the top 10 picks, and a snapshot with too few established games to read (like the brief's own
+  example) with the single likeliest pick.
+- **Boosted trees from model.json.** Each eligible game is turned into 15 features — recent
+  level and growth, how far it sits from 100,000 visits, favourite ratio, session length,
+  age, peak-vs-now shape, a 30-day growth projection, and the platform drift — and scored by
+  gradient-boosted trees (fitted offline on the 12 public practice weeks and shipped as
+  `model.json`) into a single breakout probability. Games are ranked by probability, ties by id.
+- **Monte Carlo list length.** For quiet and normal weeks, a seeded simulation breaks out the
+  top 20 candidates plus a Poisson tail of the rest, keeps the draws that land in the week's
+  expected breakout range, and picks the list length that passes the most bars (0.2 / 0.4 / 0.6)
+  across those draws — so the list is long only when the picks are credible.
 
-1. **Week kind from platform drift.** The median 14-day log-slope of daily visits over games released 60+ days ago measures how the whole platform is moving. Below -1.4 %/day nothing breaks out, below -0.2 %/day it is a quiet week (2-4 breakouts), below 1.5 %/day a normal week (4-8), above that a viral week (11-18).
-2. **Per-game breakout probability.** Each eligible game gets 15 features (visit level, the 30-day multiple required to break out, 7/14-day log-slopes, history length, age, favourites ratio, session length, fade from peak, a 30-day projection, platform drift and their interactions) and a probability from a gradient-boosted tree ensemble fitted on the 12 public practice weeks, stacked over five visit targets (50k/70k/100k/140k/200k) so every game's 30-day outcome informs the fit.
-3. **List length.** A nothing week answers with an empty list; a viral week always picks 10 games (more than 10 break out, so extra picks cost nothing); quiet and normal weeks use a seeded Monte Carlo over the probabilities, conditioned on the week's breakout range, to choose the prefix length that clears the most of the 0.2/0.4/0.6 score bars.
+## How to run
 
-## model.json
+Requires Python 3.13 (standard library only).
 
-`model.json` holds the fitted data: one gradient-boosted tree ensemble (leaf = `[value]`, split = `[feature, threshold, left, right]`, go left when `x <= threshold`) over the 15 features, fitted offline on the 12 public practice weeks and validated leave-one-week-out (12/12/11 of 12 weeks passed at the 0.2/0.4/0.6 bars, versus 11/9/6 for a logistic baseline). The program loads it from its own directory.
-
-## Run
-
-```sh
-python3 main.py
 ```
-
-Reads each `/input/<id>.in` snapshot and writes `/output/<id>.out` as `{"ranked": [...]}` with at most 10 eligible game ids, likeliest breakout first. For local testing, pass the input and output directories: `python3 main.py <input dir> <output dir>`. Python 3.13, standard library only, deterministic, well under the 2-second cap per snapshot, and an unreadable case still gets a valid answer.
+python3 main.py                # reads /input/*.in, writes /output/*.out
+python3 main.py <in> <out>     # or with explicit directories
+```
 
 [![make.fun u-janzen-madsen-2-undervisited-radar-rank-the-next-3384a9d4](https://make.fun/badge/u-janzen-madsen-2-undervisited-radar-rank-the-next-3384a9d4.svg)](https://make.fun/bounty/u-janzen-madsen-2-undervisited-radar-rank-the-next-3384a9d4)
 [![rank](https://make.fun/badge/u-janzen-madsen-2-undervisited-radar-rank-the-next-3384a9d4/alveyan89/roblox-undervisited-radar/rank.svg)](https://make.fun/bounty/u-janzen-madsen-2-undervisited-radar-rank-the-next-3384a9d4/leaderboard)
